@@ -90,7 +90,7 @@ retrieval hop before answering.
 The raw APH PDFs are not committed to this repo, they're large and easy to
 re-download.
 
-**Drive link**: [paste your Drive folder link here]
+**[data_pdf](https://drive.google.com/drive/folders/1UphkPrf0USxCAq8zMNE6kTDXKIQvWF9Z?usp=sharing)**: _All the required pdf's for extraction and embedding_
 
 Download it and place it at the repo root as `data_pdf/`, matching the
 structure above.
