@@ -109,32 +109,27 @@ def retrieve_linked_chunks(references: set[str], max_chunks: int = MAX_LINKED_CH
 
 
 def retrieve(question: str, top_k: int = TOP_K):
-    """Retrieves top-k primary chunks and linked secondary chunks."""
     query_embedding = embed_model.encode([question], normalize_embeddings=True)[0]
     results = collection.query(
         query_embeddings=[query_embedding.tolist()],
-        n_results=top_k,
+        n_results=top_k * 2,   # cast a wider net before re-sorting
     )
-
     docs_list = results.get("documents")
     if docs_list is None or len(docs_list) == 0 or docs_list[0] is None:
         return []
-
     docs = docs_list[0]
     metas_list = results.get("metadatas")
-    if metas_list is not None and len(metas_list) > 0 and metas_list[0] is not None:
-        metas = metas_list[0]
-    else:
-        metas = [{}] * len(docs)
+    metas = metas_list[0] if metas_list and metas_list[0] is not None else [{}] * len(docs)
 
-    retrieved = list(zip(docs, metas))
+    pairs = list(zip(docs, metas))
+    annexure_types = {"annexure_fact", "annexure_lookup", "annexure_checklist"}
+    pairs.sort(key=lambda p: 0 if p[1].get("type") in annexure_types else 1)
+    retrieved = pairs[:top_k]
 
-    # Two-Hop cross-reference resolution
     detected_refs = extract_references(docs)
     if detected_refs:
         linked = retrieve_linked_chunks(detected_refs)
         retrieved.extend(linked)
-
     return retrieved
 
 

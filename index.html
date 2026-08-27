@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AICTE APH Assistant</title>
+<style>
+  :root {
+    --paper: #f6f2e9;
+    --paper-raised: #fdfbf6;
+    --ink: #1c2b42;
+    --ink-soft: #4a5872;
+    --rule: #d8cfba;
+    --seal: #a3721f;
+    --seal-soft: #f1e4c8;
+    --error: #a3341f;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    width: 100%;
+    max-width: 760px;
+    padding: 2.5rem 1.5rem 1.25rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--seal);
+    margin: 0 0 0.4rem;
+  }
+
+  h1 {
+    margin: 0 0 0.35rem;
+    font-size: 1.9rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    font-style: italic;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.9rem;
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #999;
+    flex-shrink: 0;
+  }
+  .dot.ok { background: #3f7a3f; }
+  .dot.bad { background: var(--error); }
+
+  main {
+    width: 100%;
+    max-width: 760px;
+    flex: 1;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    overflow-y: auto;
+  }
+
+  .empty-state {
+    margin: auto;
+    text-align: center;
+    color: var(--ink-soft);
+    font-style: italic;
+    font-size: 0.95rem;
+    max-width: 420px;
+  }
+
+  .exchange { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .question {
+    align-self: flex-end;
+    max-width: 85%;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.7rem 1rem;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .answer-block {
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1.1rem 1.3rem;
+  }
+
+  .answer-text {
+    font-size: 1.02rem;
+    line-height: 1.65;
+    margin: 0 0 0.9rem;
+    white-space: pre-wrap;
+  }
+
+  .answer-text.error { color: var(--error); font-style: italic; }
+
+  .sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--rule);
+  }
+
+  .source-tag {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+    font-size: 0.7rem;
+    color: var(--seal);
+    background: var(--seal-soft);
+    border: 1px solid var(--seal);
+    border-radius: 3px;
+    padding: 0.2rem 0.5rem;
+    white-space: nowrap;
+  }
+
+  .thinking {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+
+  form {
+    width: 100%;
+    max-width: 760px;
+    padding: 1.25rem 1.5rem 2rem;
+    display: flex;
+    gap: 0.6rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  input[type="text"] {
+    flex: 1;
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--paper-raised);
+    color: var(--ink);
+  }
+  input[type="text"]:focus {
+    outline: 2px solid var(--seal);
+    outline-offset: 1px;
+  }
+
+  button {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0 1.3rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button:hover:not(:disabled) { background: var(--seal); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Local RAG Demo</p>
+  <h1>AICTE APH Assistant</h1>
+  <p class="subtitle">Answers grounded in the Approval Process Handbook (2024&ndash;27) &mdash; runs entirely on-device.</p>
+  <div class="status">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">checking connection&hellip;</span>
+  </div>
+</header>
+
+<main id="main">
+  <div class="empty-state" id="emptyState">
+    Ask a question about the AICTE approval process &mdash; e.g. security deposits,
+    document requirements, or annexure references.
+  </div>
+</main>
+
+<form id="queryForm">
+  <input type="text" id="questionInput" placeholder="Ask about the handbook&hellip;" autocomplete="off" required>
+  <button type="submit" id="askButton">Ask</button>
+</form>
+
+<script>
+  const API_BASE = "http://localhost:8000";
+
+  const mainEl = document.getElementById("main");
+  const emptyState = document.getElementById("emptyState");
+  const form = document.getElementById("queryForm");
+  const input = document.getElementById("questionInput");
+  const askButton = document.getElementById("askButton");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+
+  async function checkHealth() {
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      if (!res.ok) throw new Error("bad status");
+      const data = await res.json();
+      statusDot.className = "dot ok";
+      statusText.textContent = `connected \u2014 ${data.collection_count} chunks indexed \u2014 ${data.model}`;
+    } catch (err) {
+      statusDot.className = "dot bad";
+      statusText.textContent = `not connected \u2014 is 'uv run uvicorn serve:app --port 8000' running?`;
+    }
+  }
+
+  function addExchange(question) {
+    if (emptyState) emptyState.remove();
+
+    const exchange = document.createElement("div");
+    exchange.className = "exchange";
+
+    const q = document.createElement("div");
+    q.className = "question";
+    q.textContent = question;
+    exchange.appendChild(q);
+
+    const answerBlock = document.createElement("div");
+    answerBlock.className = "answer-block";
+    const thinking = document.createElement("p");
+    thinking.className = "thinking";
+    thinking.textContent = "retrieving and generating\u2026";
+    answerBlock.appendChild(thinking);
+    exchange.appendChild(answerBlock);
+
+    mainEl.appendChild(exchange);
+    mainEl.scrollTop = mainEl.scrollHeight;
+
+    return answerBlock;
+  }
+
+  function renderAnswer(answerBlock, data) {
+    answerBlock.innerHTML = "";
+
+    const answerText = document.createElement("p");
+    answerText.className = "answer-text";
+    answerText.textContent = data.answer;
+    answerBlock.appendChild(answerText);
+
+    if (data.sources && data.sources.length > 0) {
+      const sourcesEl = document.createElement("div");
+      sourcesEl.className = "sources";
+      data.sources.forEach(src => {
+        const tag = document.createElement("span");
+        tag.className = "source-tag";
+        const breadcrumb = src.breadcrumb || "unknown section";
+        const page = src.page ? ` \u00b7 p.${src.page}` : "";
+        tag.textContent = `${breadcrumb}${page}`;
+        sourcesEl.appendChild(tag);
+      });
+      answerBlock.appendChild(sourcesEl);
+    }
+    mainEl.scrollTop = mainEl.scrollHeight;
+  }
+
+  function renderError(answerBlock, message) {
+    answerBlock.innerHTML = "";
+    const errorText = document.createElement("p");
+    errorText.className = "answer-text error";
+    errorText.textContent = message;
+    answerBlock.appendChild(errorText);
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const question = input.value.trim();
+    if (!question) return;
+
+    input.value = "";
+    askButton.disabled = true;
+    const answerBlock = addExchange(question);
+
+    try {
+      const res = await fetch(`${API_BASE}/query`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.detail || `Server returned ${res.status}`);
+      }
+
+      const data = await res.json();
+      renderAnswer(answerBlock, data);
+    } catch (err) {
+      renderError(answerBlock, `Couldn't get an answer \u2014 ${err.message}`);
+    } finally {
+      askButton.disabled = false;
+      input.focus();
+    }
+  });
+
+  checkHealth();
+</script>
+
+</body>
+</html>
